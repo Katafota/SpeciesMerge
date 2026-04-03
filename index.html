@@ -2,8 +2,34 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SpeciesMerge - Evolution Puzzle Game</title>
+    
+    <!-- VK Bridge для Mini App (исправленная версия - без ошибки insertBefore) -->
+    <script>
+        // Функция инициализации VK после полной загрузки DOM
+        function initVK() {
+            if (typeof VK !== 'undefined') {
+                try {
+                    VK.init({ apiId: 54524190 });  // Ваш ID приложения
+                    console.log('✅ VK Mini App initialized');
+                } catch(e) {
+                    console.warn('VK init error:', e);
+                }
+            } else {
+                console.log('VK API not loaded yet');
+            }
+        }
+        
+        // Ждём полной загрузки DOM перед инициализацией VK
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initVK);
+        } else {
+            initVK();
+        }
+    </script>
+    <script src="https://vk.com/js/api/openapi.js?169" async defer></script>
+    
     <style>
         * {
             box-sizing: border-box;
@@ -19,14 +45,32 @@
         }
 
         body {
-            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            background: linear-gradient(145deg, #2b5a3a 0%, #4c8b5c 50%, #6ba87b 100%);
             color: white;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 15px;
+            padding: 8px;
             overflow-x: hidden;
+            position: relative;
+        }
+
+        .leaf {
+            position: fixed;
+            top: -10vh;
+            font-size: 24px;
+            opacity: 0.6;
+            user-select: none;
+            pointer-events: none;
+            z-index: 1000;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+            }
         }
 
         .container {
@@ -35,58 +79,81 @@
             text-align: center;
             display: flex;
             flex-direction: column;
-            gap: 15px;
+            gap: 12px;
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+            padding-top: 1vh;
+            padding-bottom: 2vh;
+            justify-content: flex-start;
         }
 
         .header {
             display: flex;
             justify-content: space-between;
             align-items: stretch;
-            margin-bottom: 10px;
+            margin-bottom: 5px;
             width: 100%;
             position: relative;
-            gap: 10px;
+            gap: 6px;
+            flex-direction: row !important;
+            margin-top: 1.5vh;
         }
 
         .stats-container {
             display: flex;
-            gap: 10px;
+            gap: 6px;
             flex: 1;
             align-items: stretch;
+            min-width: 0;
         }
 
         .score-container, .best-container {
-            background: rgba(255, 255, 255, 0.2);
-            padding: 15px;
-            border-radius: 10px;
-            font-weight: bold;
+            background: rgba(255, 255, 240, 0.25);
             backdrop-filter: blur(10px);
+            padding: 12px 15px;
+            border-radius: 20px;
+            font-weight: bold;
             flex: 1;
             min-width: 0;
             display: flex;
             flex-direction: column;
             justify-content: center;
+            border: 2px solid rgba(255, 255, 200, 0.3);
+            box-shadow: 0 4px 10px rgba(0, 30, 0, 0.2);
+            color: #1e3a2a;
         }
 
         .score-label, .best-label {
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             opacity: 0.8;
-            margin-bottom: 8px;
+            margin-bottom: 5px;
+            color: #f5ffdc;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .score, .best {
-            font-size: 1.6rem;
+            font-size: 1.4rem;
+            color: #f5ffe0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .language-container {
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 10px;
-            padding: 10px;
+            background: rgba(255, 255, 240, 0.25);
             backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 8px;
             display: flex;
             flex-direction: column;
             justify-content: center;
-            min-width: 60px;
+            flex-shrink: 0;
+            border: 2px solid rgba(255, 255, 200, 0.3);
         }
 
         .language-switcher {
@@ -96,57 +163,87 @@
         }
 
         .lang-btn {
-            background: rgba(255, 255, 255, 0.3);
-            border: 2px solid rgba(255, 255, 255, 0.4);
+            background: rgba(80, 120, 70, 0.6);
+            border: 2px solid rgba(220, 255, 200, 0.6);
             border-radius: 50%;
-            width: 40px;
-            height: 40px;
+            width: 42px;
+            height: 42px;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
             transition: all 0.3s ease;
             font-size: 1.1rem;
+            color: white;
+            backdrop-filter: blur(5px);
+            flex-shrink: 0;
         }
 
         .lang-btn:hover {
-            transform: scale(1.1);
-            border-color: rgba(255, 255, 255, 0.6);
-            background: rgba(255, 255, 255, 0.4);
+            transform: scale(1.1) rotate(5deg);
+            border-color: #d4ffb0;
+            background: rgba(100, 150, 80, 0.8);
+            box-shadow: 0 0 20px #a0d890;
         }
 
         .lang-btn.active {
-            border-color: #4ecdc4;
-            background: rgba(78, 205, 196, 0.4);
-            box-shadow: 0 0 12px rgba(78, 205, 196, 0.6);
+            border-color: #fffacd;
+            background: rgba(150, 200, 120, 0.9);
+            box-shadow: 0 0 15px #c0ffb0;
         }
 
         .subtitle {
-            font-size: 1rem;
-            margin-bottom: 15px;
+            font-size: 0.95rem;
+            margin-bottom: 5px;
             opacity: 0.9;
             text-align: center;
+            color: #eaffd0;
+            text-shadow: 1px 1px 3px #1a3a1a;
+            background: rgba(30, 60, 30, 0.2);
+            padding: 6px 18px;
+            border-radius: 30px;
+            backdrop-filter: blur(5px);
+            display: inline-block;
+            margin-left: auto;
+            margin-right: auto;
+            border: 1px solid rgba(200, 255, 180, 0.3);
+            margin-top: 1vh;
         }
 
         .game-container {
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 15px;
-            padding: 15px;
+            background: rgba(40, 70, 40, 0.3);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 10px;
             position: relative;
             overflow: hidden;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(220, 255, 200, 0.4);
+            box-shadow: 0 10px 20px rgba(0, 30, 0, 0.4);
             order: 1;
+            margin: 10px 0;
+        }
+
+        .game-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 20% 30%, rgba(180, 240, 160, 0.2) 0%, transparent 60%);
+            pointer-events: none;
         }
 
         .grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            grid-gap: 8px;
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 10px;
-            padding: 8px;
+            grid-gap: 6px;
+            background: rgba(30, 50, 30, 0.4);
+            border-radius: 16px;
+            padding: 6px;
             position: relative;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(200, 240, 180, 0.3);
         }
 
         .grid-6x6 {
@@ -156,34 +253,36 @@
         .grid-cell {
             width: 100%;
             aspect-ratio: 1;
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 6px;
+            background: rgba(50, 80, 40, 0.4);
+            border-radius: 10px;
             transition: all 0.3s ease;
+            border: 1px solid rgba(180, 220, 140, 0.3);
+            box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.2);
         }
 
         .tile {
             position: absolute;
-            width: calc(25% - 8px);
+            width: calc(25% - 6px);
             aspect-ratio: 1;
             display: flex;
             justify-content: center;
             align-items: center;
-            border-radius: 6px;
+            border-radius: 14px;
             font-weight: bold;
-            font-size: 1.1rem;
+            font-size: 1rem;
             transition: all 0.15s ease;
             z-index: 10;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            box-shadow: 0 4px 10px rgba(0, 30, 0, 0.4), 0 0 0 2px rgba(220, 255, 180, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.6);
         }
 
         .tile-6x6 {
-            width: calc(16.666% - 8px);
-            font-size: 0.9rem;
+            width: calc(16.666% - 6px);
+            font-size: 0.8rem;
         }
 
-        /* Анимации для плиток */
         .tile-new {
-            animation: appear 0.2s ease;
+            animation: appear 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2);
         }
 
         .tile-merge {
@@ -195,19 +294,19 @@
             z-index: 20;
         }
 
-        .tile-2 { background: linear-gradient(135deg, #a8e6cf, #56ab91); }
-        .tile-4 { background: linear-gradient(135deg, #a8d8ea, #4a8fb5); }
-        .tile-8 { background: linear-gradient(135deg, #ffd3b6, #ff8c5a); }
-        .tile-16 { background: linear-gradient(135deg, #ffaaa5, #ff6b6b); }
-        .tile-32 { background: linear-gradient(135deg, #d9a7c7, #a4508b); }
-        .tile-64 { background: linear-gradient(135deg, #b5e7a0, #6a994e); }
-        .tile-128 { background: linear-gradient(135deg, #ffcc5c, #ff9a3c); }
-        .tile-256 { background: linear-gradient(135deg, #a2d2ff, #3a86ff); }
-        .tile-512 { background: linear-gradient(135deg, #cdb4db, #9b5de5); }
-        .tile-1024 { background: linear-gradient(135deg, #ffafcc, #ff5d8f); }
-        .tile-2048 { background: linear-gradient(135deg, #ffc8dd, #ff006e); }
-        .tile-4096 { background: linear-gradient(135deg, #b19cd9, #8a2be2); }
-        .tile-8192 { background: linear-gradient(135deg, #c9c9c9, #5d5d5d); }
+        .tile-2 { background: linear-gradient(145deg, #ffe066, #ffbb33); border-color: #fff0b3; }
+        .tile-4 { background: linear-gradient(145deg, #ffb3ba, #ff6f91); border-color: #ffd9e0; }
+        .tile-8 { background: linear-gradient(145deg, #bae1ff, #4dabff); border-color: #d9f0ff; }
+        .tile-16 { background: linear-gradient(145deg, #b0e57c, #6bbf4a); border-color: #d8f0c0; }
+        .tile-32 { background: linear-gradient(145deg, #ffcc99, #ff9f4a); border-color: #ffe5cc; }
+        .tile-64 { background: linear-gradient(145deg, #d4a5f0, #b47ae0); border-color: #ecd9ff; }
+        .tile-128 { background: linear-gradient(145deg, #ffb77c, #ff7e5f); border-color: #ffe0cc; }
+        .tile-256 { background: linear-gradient(145deg, #a7e0e0, #4fb3b3); border-color: #d9ffff; }
+        .tile-512 { background: linear-gradient(145deg, #ffa5a5, #ff4d4d); border-color: #ffd9d9; }
+        .tile-1024 { background: linear-gradient(145deg, #c7b9ff, #9b80ff); border-color: #e6d9ff; }
+        .tile-2048 { background: linear-gradient(145deg, #ffdb73, #ffb800); border-color: #fff0b3; }
+        .tile-4096 { background: linear-gradient(145deg, #a3d9a5, #5cb85c); border-color: #c6f0c6; }
+        .tile-8192 { background: linear-gradient(145deg, #f5b0bd, #d64161); border-color: #ffc0cb; }
 
         .tile-inner {
             display: flex;
@@ -216,75 +315,151 @@
             justify-content: center;
             width: 100%;
             height: 100%;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+            color: #000000;
+            font-weight: bold;
         }
 
         .organism-emoji {
-            font-size: 2rem;
-            margin-bottom: 3px;
-            filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.3));
+            font-size: 1.8rem;
+            margin-bottom: 2px;
+            filter: drop-shadow(2px 4px 6px rgba(0, 0, 0, 0.3));
         }
 
         .tile-6x6 .organism-emoji {
-            font-size: 1.5rem;
+            font-size: 1.3rem;
         }
 
         .organism-name {
-            font-size: 0.7rem;
+            font-size: 0.6rem;
             text-align: center;
             line-height: 1.1;
-            font-weight: 600;
+            font-weight: 700;
+            color: #1e3a1e;
+            background: rgba(255, 255, 255, 0.7);
+            padding: 2px 4px;
+            border-radius: 10px;
+            backdrop-filter: blur(2px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
 
         .tile-6x6 .organism-name {
-            font-size: 0.6rem;
+            font-size: 0.5rem;
         }
 
         .controls {
             display: flex;
-            gap: 10px;
-            margin-top: 15px;
+            gap: 8px;
+            margin: 5px 0;
             order: 2;
             justify-content: center;
         }
 
-        .new-game {
-            background: linear-gradient(45deg, #4ecdc4, #44a08d);
-            color: white;
-            border: none;
-            border-radius: 10px;
-            padding: 15px 20px;
+        .new-game, .rules-btn, .undo-btn {
+            background: rgba(255, 255, 240, 0.25);
+            backdrop-filter: blur(10px);
+            color: #f5ffe0;
+            border: 2px solid rgba(255, 255, 200, 0.3);
+            border-radius: 20px;
+            padding: 12px 8px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(0, 30, 0, 0.2);
+            flex: 1;
+            max-width: 180px;
+            min-width: 0;
+            text-shadow: 1px 1px 2px #1e3a1e;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            letter-spacing: -0.3px;
+        }
+
+        .play-again-btn {
+            background: rgba(255, 255, 240, 0.25);
+            backdrop-filter: blur(10px);
+            color: #f5ffe0;
+            border: 2px solid rgba(255, 255, 200, 0.3);
+            border-radius: 20px;
+            padding: 12px 25px;
             font-size: 1rem;
             font-weight: bold;
             cursor: pointer;
             transition: all 0.3s;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-            flex: 1;
-            max-width: 200px;
+            box-shadow: 0 4px 10px rgba(0, 30, 0, 0.2);
+            width: auto;
+            min-width: 180px;
+            max-width: 250px;
+            margin: 0 auto;
+            text-shadow: 1px 1px 2px #1e3a1e;
+            white-space: nowrap;
+            display: inline-block;
         }
 
-        .new-game:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-        }
-
-        .rules-btn {
-            background: linear-gradient(45deg, #8f7a66, #6d5d4b);
-            color: white;
-            border: none;
-            border-radius: 10px;
-            padding: 15px 20px;
+        .continue-btn {
+            background: rgba(180, 140, 60, 0.35);
+            backdrop-filter: blur(10px);
+            color: #f5ffe0;
+            border: 2px solid rgba(255, 220, 100, 0.5);
+            border-radius: 20px;
+            padding: 12px 25px;
             font-size: 1rem;
             font-weight: bold;
             cursor: pointer;
             transition: all 0.3s;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-            flex: 1;
-            max-width: 200px;
+            box-shadow: 0 4px 10px rgba(0, 30, 0, 0.2);
+            width: auto;
+            display: inline-block;
+            margin: 0 auto 5px auto;
+            text-shadow: 1px 1px 2px #1e3a1e;
+            white-space: nowrap;
         }
 
-        .rules-btn:hover {
+        .continue-btn:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 8px 15px rgba(0, 50, 0, 0.3);
+            background: rgba(200, 160, 80, 0.45);
+            border-color: rgba(255, 240, 150, 0.7);
+        }
+
+        .new-game:hover, .rules-btn:hover, .undo-btn:hover:not(:disabled), .play-again-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(0, 50, 0, 0.3);
+            background: rgba(180, 210, 150, 0.35);
+            border-color: rgba(220, 255, 180, 0.6);
+        }
+
+        .undo-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(30%);
+            transform: none;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            border-color: rgba(200, 200, 200, 0.3);
+        }
+
+        .undo-btn.undo-ad {
+            background: rgba(255, 220, 100, 0.3);
+            border-color: rgba(255, 220, 100, 0.5);
+        }
+
+        .undo-btn.undo-ad:hover:not(:disabled) {
+            background: rgba(255, 230, 120, 0.4);
+            border-color: rgba(255, 230, 120, 0.7);
+        }
+
+        .ad-message {
+            background: rgba(255, 255, 200, 0.3);
+            backdrop-filter: blur(5px);
+            border-radius: 16px;
+            padding: 8px;
+            margin: 5px 0;
+            font-size: 0.8rem;
+            color: #f5ffdc;
+            border: 1px solid #ffdd88;
+            display: none;
         }
 
         .game-message {
@@ -294,145 +469,103 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: rgba(0, 0, 0, 0.85);
+            background: rgba(20, 50, 20, 0.9);
+            backdrop-filter: blur(10px);
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            border-radius: 15px;
+            border-radius: 24px;
             z-index: 100;
-            backdrop-filter: blur(10px);
+            border: 2px solid #c0ffb0;
+            padding: 20px;
         }
 
         .game-message p {
-            font-size: 1.8rem;
+            font-size: 1.5rem;
             font-weight: bold;
             margin-bottom: 20px;
             text-align: center;
-            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            background: linear-gradient(145deg, #ffecaa, #c0ffb0);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
             padding: 0 15px;
-        }
-
-        .play-again-btn {
-            background: linear-gradient(45deg, #4ecdc4, #44a08d);
-            color: white;
-            border: none;
-            border-radius: 10px;
-            padding: 15px 20px;
-            font-size: 1rem;
-            font-weight: bold;
-            cursor: pointer;
-            transition: all 0.3s;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-            max-width: 200px;
-            width: auto;
-            min-width: 180px;
-            -webkit-tap-highlight-color: transparent;
-            touch-action: manipulation;
-        }
-
-        .play-again-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-        }
-
-        .play-again-btn:active {
-            transform: translateY(0);
+            text-shadow: 2px 2px 10px #1e3a1e;
+            line-height: 1.3;
         }
 
         .mode-selection {
             display: flex;
             flex-direction: row;
-            gap: 15px;
+            gap: 12px;
             width: 100%;
             max-width: 500px;
-            margin: 0 auto;
+            margin: 10px auto 15px auto;
             justify-content: center;
-            flex-wrap: wrap;
+            align-items: stretch;
         }
 
         .mode-card {
-            background: rgba(255, 255, 255, 0.15);
-            border-radius: 15px;
-            padding: 25px 20px;
+            background: rgba(50, 80, 40, 0.5);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 18px 10px;
             cursor: pointer;
             transition: all 0.3s ease;
-            backdrop-filter: blur(10px);
-            border: 2px solid rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(200, 255, 180, 0.4);
             text-align: center;
             position: relative;
             overflow: hidden;
-            flex: 1;
-            min-width: 140px;
-            max-width: 200px;
+            flex: 1 1 0;
+            min-width: 0;
+            max-width: 220px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             -webkit-tap-highlight-color: transparent;
             touch-action: manipulation;
+            box-shadow: 0 8px 15px rgba(0, 30, 0, 0.3);
         }
 
         .mode-card:hover {
-            transform: translateY(-5px);
-            background: rgba(255, 255, 255, 0.2);
-            border-color: rgba(255, 255, 255, 0.3);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            transform: translateY(-5px) scale(1.02);
+            background: rgba(70, 110, 60, 0.6);
+            border-color: #d4ffb0;
+            box-shadow: 0 15px 25px rgba(0, 50, 0, 0.4);
         }
 
         .mode-card h3 {
-            font-size: 1.8rem;
-            margin-bottom: 10px;
-            color: #4ecdc4;
+            font-size: 1.7rem;
+            margin-bottom: 5px;
+            color: #f5ffc0;
             font-weight: bold;
+            text-shadow: 2px 2px 5px #1e3a1e;
+            white-space: nowrap;
         }
 
         .mode-card p {
             font-size: 0.9rem;
             margin-bottom: 0;
-            line-height: 1.4;
+            line-height: 1.3;
             opacity: 0.9;
+            color: #e0ffd0;
+            white-space: nowrap;
         }
 
         .mode-badge {
             position: absolute;
-            top: 12px;
-            right: 12px;
-            background: rgba(78, 205, 196, 0.8);
-            color: white;
+            top: 8px;
+            right: 10px;
+            background: rgba(100, 150, 70, 0.9);
+            backdrop-filter: blur(5px);
+            color: #f5ffd0;
             padding: 4px 8px;
-            border-radius: 15px;
-            font-size: 0.7rem;
+            border-radius: 20px;
+            font-size: 0.65rem;
             font-weight: bold;
-        }
-
-        .continue-btn {
-            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
-            color: white;
-            border: none;
-            border-radius: 10px;
-            padding: 15px 20px;
-            font-size: 1rem;
-            font-weight: bold;
-            cursor: pointer;
-            transition: all 0.3s;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-            width: 100%;
-            max-width: 500px;
-            margin-top: 10px;
-            -webkit-tap-highlight-color: transparent;
-            touch-action: manipulation;
-        }
-
-        .continue-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-        }
-
-        .continue-btn:active {
-            transform: translateY(0);
+            border: 1px solid #c0ffa0;
+            white-space: nowrap;
         }
 
         .rules-modal {
@@ -442,76 +575,59 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0, 0, 0, 0.9);
+            background: rgba(20, 50, 20, 0.8);
+            backdrop-filter: blur(8px);
             z-index: 1000;
-            backdrop-filter: blur(5px);
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 15px;
         }
 
         .rules-content {
-            background: linear-gradient(135deg, #1a2a6c, #b21f1f);
-            border-radius: 20px;
-            padding: 30px 25px 25px 25px;
+            background: linear-gradient(145deg, #2b5a3a, #1d3a2a);
+            border-radius: 24px;
+            padding: 20px 20px 20px 20px;
             max-width: 500px;
             width: 100%;
             max-height: 80vh;
             overflow-y: auto;
-            border: 2px solid rgba(255, 255, 255, 0.3);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 2px solid #c0ffb0;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
             position: relative;
             margin: auto;
-
-            /* Исправление прокрутки для мобильных */
             -webkit-overflow-scrolling: touch;
             overscroll-behavior: contain;
             touch-action: pan-y;
-
-            /* Улучшенная прокрутка для веба */
             scrollbar-width: thin;
-            scrollbar-color: rgba(255, 255, 255, 0.3) rgba(255, 255, 255, 0.1);
+            scrollbar-color: #b0e0a0 #1e3a1e;
         }
 
-        /* Стили для скроллбара в правилах */
         .rules-content::-webkit-scrollbar {
-            width: 8px;
+            width: 6px;
         }
 
         .rules-content::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.1);
+            background: #1e3a1e;
             border-radius: 4px;
-            margin: 5px 0;
         }
 
         .rules-content::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.3);
+            background: #6a9a5a;
             border-radius: 4px;
-            border: 2px solid transparent;
-            background-clip: padding-box;
-        }
-
-        .rules-content::-webkit-scrollbar-thumb:hover {
-            background: rgba(255, 255, 255, 0.5);
-            background-clip: padding-box;
-        }
-
-        .rules-content::-webkit-scrollbar-thumb:active {
-            background: rgba(255, 255, 255, 0.6);
-            background-clip: padding-box;
+            border: 2px solid #b0e0a0;
         }
 
         .close-rules {
             position: absolute;
-            top: 15px;
-            right: 20px;
-            background: none;
-            border: none;
-            color: white;
-            font-size: 2rem;
+            top: 10px;
+            right: 15px;
+            background: rgba(150, 180, 120, 0.5);
+            border: 2px solid #d4ffc0;
+            color: #f5ffd0;
+            font-size: 1.8rem;
             cursor: pointer;
-            width: 40px;
-            height: 40px;
+            width: 36px;
+            height: 36px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -521,51 +637,56 @@
             padding: 0;
             -webkit-tap-highlight-color: transparent;
             touch-action: manipulation;
+            line-height: 1;
         }
 
         .close-rules:hover {
-            background: rgba(255, 255, 255, 0.2);
-            transform: scale(1.1);
+            background: rgba(180, 210, 150, 0.7);
+            transform: rotate(90deg) scale(1.1);
+            border-color: #ffffe0;
         }
 
         .rules-content h2 {
-            margin-bottom: 20px;
-            font-size: 1.8rem;
-            color: #4ecdc4;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+            color: #d4ffb0;
             text-align: center;
-            border-bottom: 2px solid #4ecdc4;
-            padding-bottom: 15px;
+            border-bottom: 2px solid #8cb870;
+            padding-bottom: 10px;
             margin-top: 0;
         }
 
         .rules-content p {
-            margin-bottom: 15px;
-            font-size: 1.1rem;
-            line-height: 1.6;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            line-height: 1.5;
             text-align: left;
+            color: #e0ffd0;
         }
 
         .rules-content .instruction-item {
-            background: rgba(255, 255, 255, 0.1);
-            padding: 15px;
-            border-radius: 10px;
-            margin-bottom: 12px;
-            border-left: 4px solid #4ecdc4;
-            font-size: 1.1rem;
+            background: rgba(50, 80, 40, 0.5);
+            backdrop-filter: blur(5px);
+            padding: 12px;
+            border-radius: 16px;
+            margin-bottom: 10px;
+            border-left: 4px solid #b0f0a0;
+            font-size: 1rem;
+            border: 1px solid #b0e0a0;
         }
 
         .rules-divider {
             height: 2px;
-            background: linear-gradient(90deg, transparent, #4ecdc4, transparent);
-            margin: 25px 0;
+            background: linear-gradient(90deg, transparent, #b0f0a0, transparent);
+            margin: 15px 0;
             border: none;
         }
 
         .evolution-chain {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-            margin: 20px 0;
+            gap: 10px;
+            margin: 15px 0;
         }
 
         .evolution-chain-6x6 {
@@ -573,47 +694,50 @@
         }
 
         .evolution-item {
-            background: rgba(255, 255, 255, 0.1);
-            padding: 15px;
-            border-radius: 10px;
+            background: rgba(60, 90, 50, 0.5);
+            backdrop-filter: blur(5px);
+            padding: 10px;
+            border-radius: 16px;
             text-align: center;
-            font-size: 1rem;
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 0.9rem;
+            border: 1px solid #b0e0a0;
             transition: transform 0.2s ease;
+            color: #f0ffd0;
         }
 
         .evolution-item:hover {
-            transform: translateY(-2px);
-            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-3px);
+            background: rgba(80, 120, 70, 0.6);
+            border-color: #d4ffc0;
         }
 
         .evolution-emoji {
-            font-size: 2rem;
-            margin-bottom: 8px;
+            font-size: 1.6rem;
+            margin-bottom: 5px;
             display: block;
+            filter: drop-shadow(2px 4px 6px #1e3a1e);
         }
 
         .evolution-name {
             font-weight: bold;
-            margin-bottom: 5px;
-            font-size: 1.1rem;
+            margin-bottom: 3px;
+            font-size: 1rem;
         }
 
         .evolution-value {
-            font-size: 1.2rem;
+            font-size: 1.1rem;
             font-weight: bold;
-            color: #4ecdc4;
+            color: #d4ffb0;
         }
 
-        /* Анимации */
         @keyframes appear {
             0% {
                 opacity: 0;
-                transform: scale(0.8);
+                transform: scale(0.5) rotate(-10deg);
             }
             100% {
                 opacity: 1;
-                transform: scale(1);
+                transform: scale(1) rotate(0);
             }
         }
 
@@ -624,7 +748,7 @@
             }
             50% {
                 transform: scale(1.15);
-                box-shadow: 0 0 0 15px rgba(255, 255, 255, 0);
+                box-shadow: 0 0 0 15px rgba(255, 255, 255, 0.3);
             }
             100% {
                 transform: scale(1);
@@ -632,295 +756,75 @@
             }
         }
 
-        @keyframes slideFrom {
-            0% {
-                transform: translate(var(--from-x), var(--from-y));
-            }
-            100% {
-                transform: translate(0, 0);
-            }
+        @media (min-aspect-ratio: 9/20) and (max-aspect-ratio: 9/21), 
+               (min-aspect-ratio: 20/9) and (max-aspect-ratio: 21/9) {
+            .container { padding-top: 0.5vh; }
+            .header { margin-top: 1vh; }
+            .score-container, .best-container { padding: 10px 12px; }
+            .score, .best { font-size: 1.3rem; }
+            .score-label, .best-label { font-size: 0.8rem; }
+            .lang-btn { width: 38px; height: 38px; font-size: 1rem; }
+            .mode-card { padding: 15px 8px; }
+            .mode-card h3 { font-size: 1.5rem; }
+            .mode-card p { font-size: 0.85rem; }
+            .play-again-btn { min-width: 160px; padding: 10px 20px; }
+            .new-game, .rules-btn, .undo-btn { font-size: 0.75rem; padding: 10px 5px; }
         }
 
-        /* Mobile-specific fixes */
         @media (max-width: 768px) {
+            .header { flex-direction: row !important; }
             button, .mode-card, .lang-btn {
                 -webkit-tap-highlight-color: transparent;
                 touch-action: manipulation;
             }
-
-            .game-message {
-                z-index: 200; /* Увеличиваем z-index для мобильных */
-            }
-
-            .play-again-btn {
-                position: relative;
-                z-index: 201;
-            }
+            .game-message { z-index: 200; }
+            .game-message p { font-size: 1.3rem; }
+            .play-again-btn { min-width: 150px; }
         }
 
         @media (max-width: 520px) {
-            .container {
-                padding: 10px;
-                gap: 12px;
-            }
-
-            .header {
-                flex-direction: column;
-                gap: 10px;
-                align-items: stretch;
-            }
-
-            .stats-container {
-                width: 100%;
-                align-items: stretch;
-            }
-
-            .language-container {
-                flex-direction: row;
-                justify-content: center;
-                width: 100%;
-                min-width: auto;
-                align-items: center;
-            }
-
-            .language-switcher {
-                flex-direction: row;
-            }
-
-            .score-container, .best-container {
-                padding: 12px;
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-            }
-
-            .score, .best {
-                font-size: 1.4rem;
-            }
-
-            .subtitle {
-                font-size: 0.9rem;
-                margin-bottom: 10px;
-            }
-
-            .tile {
-                font-size: 1rem;
-            }
-
-            .organism-emoji {
-                font-size: 1.6rem;
-            }
-
-            .organism-name {
-                font-size: 0.6rem;
-            }
-
-            .controls {
-                flex-direction: column;
-                width: 100%;
-            }
-
-            .new-game, .rules-btn, .continue-btn, .play-again-btn {
-                width: 100%;
-                max-width: none;
-                padding: 12px 20px;
-            }
-
-            .mode-selection {
-                flex-direction: row;
-                gap: 10px;
-                justify-content: center;
-            }
-
-            .mode-card {
-                padding: 20px 15px;
-                min-width: 120px;
-                max-width: 160px;
-            }
-
-            .mode-card h3 {
-                font-size: 1.6rem;
-            }
-
-            .mode-card p {
-                font-size: 0.8rem;
-            }
-
-            .rules-content {
-                padding: 25px 20px 20px 20px;
-                margin: 10px;
-                max-height: 85vh;
-            }
-
-            .rules-content h2 {
-                font-size: 1.6rem;
-                margin-bottom: 15px;
-                padding-bottom: 12px;
-            }
-
-            .rules-content .instruction-item {
-                padding: 12px;
-                font-size: 1rem;
-                margin-bottom: 10px;
-            }
-
-            .rules-content p {
-                font-size: 1rem;
-                line-height: 1.5;
-            }
-
-            .evolution-chain {
-                grid-template-columns: 1fr;
-                gap: 10px;
-                margin: 15px 0;
-            }
-
-            .evolution-chain-6x6 {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            .evolution-item {
-                padding: 12px;
-                font-size: 0.9rem;
-            }
-
-            .evolution-emoji {
-                font-size: 1.8rem;
-            }
-
-            .rules-modal {
-                padding: 15px;
+            .header { gap: 4px; margin-top: 0.8vh; }
+            .score-container, .best-container { padding: 8px 10px; }
+            .score, .best { font-size: 1.2rem; }
+            .score-label, .best-label { font-size: 0.75rem; }
+            .lang-btn { width: 34px; height: 34px; font-size: 0.95rem; }
+            .language-container { padding: 6px; }
+            .language-switcher { gap: 6px; }
+            .mode-card { padding: 12px 6px; }
+            .mode-card h3 { font-size: 1.4rem; }
+            .mode-card p { font-size: 0.8rem; }
+            .mode-badge { font-size: 0.6rem; padding: 3px 6px; top: 5px; right: 5px; }
+            .play-again-btn { min-width: 140px; padding: 10px 15px; font-size: 0.95rem; }
+            .continue-btn { padding: 10px 20px; font-size: 0.95rem; }
+            .new-game, .rules-btn, .undo-btn { 
+                font-size: 0.7rem; 
+                padding: 8px 4px;
+                max-width: 150px;
             }
         }
 
         @media (max-width: 380px) {
-            .organism-emoji {
-                font-size: 1.4rem;
+            .organism-emoji { font-size: 1.4rem; }
+            .tile-6x6 .organism-emoji { font-size: 1rem; }
+            .organism-name { font-size: 0.5rem; }
+            .tile-6x6 .organism-name { font-size: 0.4rem; }
+            .container { padding: 5px; padding-top: 0.5vh; }
+            .header { margin-top: 0.5vh; }
+            .score-container, .best-container { padding: 6px 8px; }
+            .score, .best { font-size: 1.1rem; }
+            .score-label, .best-label { font-size: 0.7rem; }
+            .lang-btn { width: 30px; height: 30px; font-size: 0.85rem; }
+            .mode-card { padding: 10px 5px; }
+            .mode-card h3 { font-size: 1.3rem; }
+            .mode-card p { font-size: 0.75rem; }
+            .mode-badge { font-size: 0.55rem; padding: 2px 5px; }
+            .play-again-btn { min-width: 130px; padding: 8px 12px; font-size: 0.9rem; }
+            .continue-btn { padding: 8px 16px; font-size: 0.9rem; }
+            .new-game, .rules-btn, .undo-btn { 
+                font-size: 0.65rem; 
+                padding: 6px 3px;
+                max-width: 130px;
             }
-
-            .organism-name {
-                font-size: 0.55rem;
-            }
-
-            .container {
-                padding: 8px;
-            }
-
-            .game-container {
-                padding: 10px;
-            }
-
-            .grid {
-                grid-gap: 6px;
-                padding: 6px;
-            }
-
-            .tile {
-                width: calc(25% - 6px);
-            }
-
-            .tile-6x6 {
-                width: calc(16.666% - 6px);
-            }
-
-            .score, .best {
-                font-size: 1.2rem;
-            }
-
-            .score-container, .best-container {
-                padding: 10px;
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-            }
-
-            .language-container {
-                padding: 8px;
-                align-items: center;
-            }
-
-            .lang-btn {
-                width: 35px;
-                height: 35px;
-                font-size: 1rem;
-            }
-
-            .mode-selection {
-                gap: 8px;
-            }
-
-            .mode-card {
-                padding: 15px 10px;
-                min-width: 110px;
-                max-width: 140px;
-            }
-
-            .mode-card h3 {
-                font-size: 1.4rem;
-            }
-
-            .mode-card p {
-                font-size: 0.75rem;
-            }
-
-            .rules-content {
-                padding: 20px 15px 15px 15px;
-                max-height: 90vh;
-            }
-
-            .rules-content h2 {
-                font-size: 1.4rem;
-            }
-
-            .rules-content .instruction-item {
-                padding: 10px;
-                font-size: 0.95rem;
-            }
-        }
-
-        @media (max-height: 700px) {
-            .subtitle {
-                margin-bottom: 10px;
-            }
-
-            .rules-content {
-                max-height: 85vh;
-            }
-        }
-
-        @media (max-height: 600px) {
-            .rules-content {
-                max-height: 80vh;
-                padding: 20px 15px 15px 15px;
-            }
-
-            .evolution-chain {
-                grid-template-columns: 1fr;
-                gap: 8px;
-                margin: 12px 0;
-            }
-
-            .evolution-chain-6x6 {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            .evolution-item {
-                padding: 10px;
-                font-size: 0.85rem;
-            }
-
-            .evolution-emoji {
-                font-size: 1.6rem;
-            }
-        }
-
-        /* Гарантия что контент можно прокрутить */
-        .rules-content::before {
-            content: '';
-            display: block;
-            height: 1px;
-            width: 100%;
-            opacity: 0;
         }
     </style>
 </head>
@@ -928,7 +832,6 @@
 <div class="container">
     <div class="header">
         <div class="stats-container">
-            <!-- На экране выбора режима: рекорды, при игре: счёт и рекорд -->
             <div class="score-container">
                 <div class="score-label" id="scoreLabel" data-i18n="score">SCORE</div>
                 <div class="score" id="scoreValue">0</div>
@@ -938,7 +841,6 @@
                 <div class="best" id="bestValue">0</div>
             </div>
         </div>
-
         <div class="language-container">
             <div class="language-switcher">
                 <button class="lang-btn active" data-lang="en">🇺🇸</button>
@@ -947,19 +849,14 @@
         </div>
     </div>
 
-    <!-- Кнопка продолжения игры - теперь под заголовком -->
-    <button class="continue-btn" id="continueBtn" style="display: none;" data-i18n="continueGame">CONTINUE GAME</button>
-
     <p class="subtitle" data-i18n="gameSubtitle">Merge organisms and evolve life!</p>
 
-    <!-- Mode Selection Screen -->
     <div class="mode-selection" id="modeSelection">
         <div class="mode-card" data-mode="4x4">
             <div class="mode-badge">CLASSIC</div>
             <h3>4×4</h3>
             <p data-i18n="mode4x4Desc">Reach Human!</p>
         </div>
-
         <div class="mode-card" data-mode="6x6">
             <div class="mode-badge">EXPANDED</div>
             <h3>6×6</h3>
@@ -967,12 +864,10 @@
         </div>
     </div>
 
-    <!-- Game Screen -->
-    <div class="game-container" id="game-container" style="display: none;">
-        <div class="grid" id="grid">
-            <!-- Grid cells will be generated dynamically -->
-        </div>
+    <button class="continue-btn" id="continueBtn" style="display: none;" data-i18n="continueGame">CONTINUE GAME</button>
 
+    <div class="game-container" id="game-container" style="display: none;">
+        <div class="grid" id="grid"></div>
         <div class="game-message">
             <p id="gameMessageText">Congratulations! You reached Human!</p>
             <button class="play-again-btn" id="playAgainBtn" data-i18n="playAgain">PLAY AGAIN</button>
@@ -981,44 +876,36 @@
 
     <div class="controls" style="display: none;" id="gameControls">
         <button class="new-game" id="newGameBtn" data-i18n="newGame">NEW GAME</button>
+        <button class="undo-btn" id="undoBtn" data-i18n="undoMove">UNDO MOVE</button>
         <button class="rules-btn" data-i18n="rulesButton">RULES</button>
     </div>
+
+    <div class="ad-message" id="adMessage"></div>
 </div>
 
-<!-- Модальное окно с правилами -->
 <div class="rules-modal" id="rulesModal">
     <div class="rules-content" id="rulesContent">
         <button class="close-rules" id="closeRules">&times;</button>
         <h2 data-i18n="howToPlay">HOW TO PLAY</h2>
-
         <div class="instruction-item">
             <p id="instruction1">• Use keyboard arrows or swipe gestures to move organisms</p>
         </div>
-
         <div class="instruction-item">
             <p id="instruction2">• When two identical organisms collide, they merge into the next evolution stage!</p>
         </div>
-
         <div class="instruction-item">
             <p id="instruction3">• Goal: Reach the Human stage (2048)</p>
         </div>
-
         <div class="instruction-item">
             <p id="instruction4">• Strategy: Plan your moves to create chains of merges</p>
         </div>
-
         <hr class="rules-divider">
-
-        <h3 style="margin: 0 0 20px 0; color: #4ecdc4; text-align: center; font-size: 1.4rem;" data-i18n="evolutionChain">EVOLUTION CHAIN</h3>
-
-        <div class="evolution-chain" id="evolutionChain">
-            <!-- Evolution items will be generated dynamically -->
-        </div>
+        <h3 style="margin: 0 0 20px 0; color: #d4ffb0; text-align: center; font-size: 1.4rem;" data-i18n="evolutionChain">EVOLUTION CHAIN</h3>
+        <div class="evolution-chain" id="evolutionChain"></div>
     </div>
 </div>
 
 <script>
-    // Localization data
     const translations = {
         en: {
             gameTitle: "SpeciesMerge",
@@ -1044,7 +931,15 @@
             mode4x4Desc: "Reach Human!",
             mode6x6Title: "6×6 Create Android!",
             mode6x6Desc: "Create Android!",
-            continueGame: "CONTINUE GAME"
+            continueGame: "CONTINUE GAME",
+            undoMove: "UNDO MOVE",
+            undoAd: "🎬 UNDO (Watch Ad)",
+            adNotReady: "⏳ Ad not ready yet, please wait...",
+            adComplete: "✓ Thanks! Undo completed!",
+            adFailed: "✗ Ad failed, please try again",
+            adClosed: "Ad closed without undo",
+            noMoves: "No moves to undo",
+            freeUndoUsed: "✓ Free undo used! Next undo requires ad"
         },
         ru: {
             gameTitle: "SpeciesMerge",
@@ -1070,14 +965,21 @@
             mode4x4Desc: "Дойди до Человека!",
             mode6x6Title: "6×6 Создай Андроида!",
             mode6x6Desc: "Создай Андроида!",
-            continueGame: "ПРОДОЛЖИТЬ ИГРУ"
+            continueGame: "ПРОДОЛЖИТЬ ИГРУ",
+            undoMove: "ОТМЕНИТЬ ХОД",
+            undoAd: "🎬 ОТМЕНИТЬ (Реклама)",
+            adNotReady: "⏳ Реклама еще не готова, подождите...",
+            adComplete: "✓ Спасибо! Ход отменен!",
+            adFailed: "✗ Ошибка рекламы, попробуйте снова",
+            adClosed: "Реклама закрыта без отмены",
+            noMoves: "Нет ходов для отмены",
+            freeUndoUsed: "✓ Бесплатная отмена использована! Следующая отмена за рекламу"
         }
     };
 
-    // Organism mapping with localization - обновленная цепочка
     const organisms = {
         en: {
-            2: { name: 'Microbe', emoji: '🦠' }, // Изменено с Bacteria на Microbe
+            2: { name: 'Microbe', emoji: '🦠' },
             4: { name: 'Algae', emoji: '🌿' },
             8: { name: 'Fungus', emoji: '🍄' },
             16: { name: 'Jellyfish', emoji: '🎐' },
@@ -1086,14 +988,13 @@
             128: { name: 'Frog', emoji: '🐸' },
             256: { name: 'Lizard', emoji: '🦎' },
             512: { name: 'Bird', emoji: '🐦' },
-            1024: { name: 'Mammal', emoji: '🐒' },
+            1024: { name: 'Beast', emoji: '🐒' },
             2048: { name: 'Human', emoji: '👨‍🔬' },
-            // Дополнительные организмы для 6x6
-            4096: { name: 'Cyborg', emoji: '🤖' }, // Киборг
-            8192: { name: 'Android', emoji: '👾' }  // Андроид
+            4096: { name: 'Cyborg', emoji: '🤖' },
+            8192: { name: 'Android', emoji: '👾' }
         },
         ru: {
-            2: { name: 'Микроб', emoji: '🦠' }, // Изменено с Бактерия на Микроб
+            2: { name: 'Микроб', emoji: '🦠' },
             4: { name: 'Водоросль', emoji: '🌿' },
             8: { name: 'Гриб', emoji: '🍄' },
             16: { name: 'Медуза', emoji: '🎐' },
@@ -1102,15 +1003,13 @@
             128: { name: 'Лягушка', emoji: '🐸' },
             256: { name: 'Ящерица', emoji: '🦎' },
             512: { name: 'Птица', emoji: '🐦' },
-            1024: { name: 'Млекопитающее', emoji: '🐒' },
+            1024: { name: 'Зверь', emoji: '🐒' },
             2048: { name: 'Человек', emoji: '👨‍🔬' },
-            // Дополнительные организмы для 6x6
-            4096: { name: 'Киборг', emoji: '🤖' }, // Киборг
-            8192: { name: 'Андроид', emoji: '👾' }  // Андроид
+            4096: { name: 'Киборг', emoji: '🤖' },
+            8192: { name: 'Андроид', emoji: '👾' }
         }
     };
 
-    // Game state
     let gameState = {
         grid: [],
         score: 0,
@@ -1118,67 +1017,117 @@
         gameOver: false,
         won: false,
         currentLanguage: 'en',
-        gameMode: '4x4', // '4x4' or '6x6'
+        gameMode: '4x4',
         previousGrid: [],
-        isGameActive: false // Флаг, что игра активна
+        isGameActive: false,
+        moveHistory: [],
+        undoUsed: false
     };
 
-    // Initialize the game
+    let pendingUndo = false;
+    let adInProgress = false;
+
+    // VK Rewarded Ad Functions
+    function showVKRewardedAd() {
+        if (adInProgress) {
+            showAdMessage(translations[gameState.currentLanguage]['adNotReady'], true);
+            return;
+        }
+        
+        adInProgress = true;
+        
+        VK.bridge.send('VKWebAppShowNativeAds', { ad_format: 'rewarded' })
+            .then((data) => {
+                console.log('Rewarded ad completed', data);
+                adInProgress = false;
+                
+                if (pendingUndo) {
+                    performUndo();
+                    showAdMessage(translations[gameState.currentLanguage]['adComplete']);
+                    pendingUndo = false;
+                }
+            })
+            .catch((error) => {
+                console.error('Rewarded ad error:', error);
+                adInProgress = false;
+                
+                if (error.error_type === 'user_cancel') {
+                    showAdMessage(translations[gameState.currentLanguage]['adClosed']);
+                } else {
+                    showAdMessage(translations[gameState.currentLanguage]['adFailed'], true);
+                }
+                pendingUndo = false;
+            });
+    }
+
+    function preloadVKRewardedAd() {
+        VK.bridge.send('VKWebAppCheckNativeAds', { ad_format: 'rewarded' })
+            .then((data) => {
+                console.log('Rewarded ad available:', data.result);
+            })
+            .catch((err) => {
+                console.log('Rewarded ad not available:', err);
+            });
+    }
+
+    function createLeaves() {
+        const leafSymbols = ['🍃', '🌿', '🍂', '🍁', '🌱', '🌾'];
+        for (let i = 0; i < 15; i++) {
+            const leaf = document.createElement('div');
+            leaf.className = 'leaf';
+            leaf.innerHTML = leafSymbols[Math.floor(Math.random() * leafSymbols.length)];
+            leaf.style.left = Math.random() * 100 + 'vw';
+            leaf.style.fontSize = (15 + Math.random() * 20) + 'px';
+            leaf.style.animationDuration = (8 + Math.random() * 10) + 's';
+            leaf.style.animationDelay = Math.random() * 5 + 's';
+            leaf.style.opacity = 0.3 + Math.random() * 0.4;
+            document.body.appendChild(leaf);
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        createLeaves();
         initializeGame();
     });
 
     function initializeGame() {
-        // Initialize language
         initializeLanguage();
-
-        // Set up event listeners
         setupEventListeners();
-
-        // Check for saved game
         checkSavedGame();
-
-        // Update header for mode selection screen
         updateHeaderForModeSelection();
     }
 
-    // Функция для получения рекорда по режиму
     function getBestScoreForMode(mode) {
         const modeKey = `${mode}_best`;
         const savedBest = localStorage.getItem(modeKey);
-        // Если рекорда нет, возвращаем 0
         return savedBest ? parseInt(savedBest, 10) : 0;
     }
 
-    // Функция для обновления заголовка на экране выбора режима
     function updateHeaderForModeSelection() {
         const best4x4 = getBestScoreForMode('4x4');
         const best6x6 = getBestScoreForMode('6x6');
-
+        
         const scoreLabel = document.getElementById('scoreLabel');
         const scoreValue = document.getElementById('scoreValue');
         const bestLabel = document.getElementById('bestLabel');
         const bestValue = document.getElementById('bestValue');
-
-        // Устанавливаем заголовки для режимов
+        
         scoreLabel.textContent = gameState.currentLanguage === 'en' ? '4×4 BEST' : '4×4 РЕКОРД';
         scoreValue.textContent = best4x4;
-
+        
         bestLabel.textContent = gameState.currentLanguage === 'en' ? '6×6 BEST' : '6×6 РЕКОРД';
         bestValue.textContent = best6x6;
     }
 
-    // Функция для обновления заголовка на экране игры
     function updateHeaderForGame() {
         const scoreLabel = document.getElementById('scoreLabel');
         const scoreValue = document.getElementById('scoreValue');
         const bestLabel = document.getElementById('bestLabel');
         const bestValue = document.getElementById('bestValue');
-
-        // Устанавливаем стандартные заголовки
+        
         scoreLabel.textContent = translations[gameState.currentLanguage]['score'];
         scoreValue.textContent = gameState.score;
-
+        
         bestLabel.textContent = translations[gameState.currentLanguage]['best'];
         bestValue.textContent = gameState.bestScore;
     }
@@ -1186,86 +1135,71 @@
     function checkSavedGame() {
         const savedGame = localStorage.getItem('speciesMerge_savedGame');
         const continueBtn = document.getElementById('continueBtn');
-
+        
         if (savedGame) {
             try {
                 const savedData = JSON.parse(savedGame);
-                // Проверяем, что сохраненная игра валидная и не окончена
-                if (savedData.grid && savedData.grid.length > 0 &&
+                if (savedData.grid && savedData.grid.length > 0 && 
                     !savedData.gameOver && !savedData.won) {
-                    continueBtn.style.display = 'block';
+                    continueBtn.style.display = 'inline-block';
                     return;
                 }
             } catch (e) {
-                console.log('Ошибка при загрузке сохраненной игры:', e);
+                console.log('Error loading saved game:', e);
             }
         }
-
-        // Если нет сохраненной игры или она невалидная, скрываем кнопку
         continueBtn.style.display = 'none';
     }
 
     function showModeSelection() {
         gameState.isGameActive = false;
+        gameState.undoUsed = false;
+        pendingUndo = false;
+        adInProgress = false;
+        updateUndoButtonState();
         document.getElementById('modeSelection').style.display = 'flex';
         document.getElementById('game-container').style.display = 'none';
         document.getElementById('gameControls').style.display = 'none';
-
-        // Обновляем заголовок для экрана выбора режима
         updateHeaderForModeSelection();
-
-        // Проверяем и показываем кнопку продолжения игры если есть сохранение
         checkSavedGame();
     }
 
     function showGameScreen() {
         gameState.isGameActive = true;
+        updateUndoButtonState();
         document.getElementById('modeSelection').style.display = 'none';
         document.getElementById('game-container').style.display = 'block';
         document.getElementById('gameControls').style.display = 'flex';
-
-        // Обновляем заголовок для экрана игры
         updateHeaderForGame();
-
-        // Скрываем кнопку продолжения игры при начале игры
         document.getElementById('continueBtn').style.display = 'none';
     }
 
     function loadBestScore() {
         const modeKey = `${gameState.gameMode}_best`;
         const savedBest = localStorage.getItem(modeKey);
-        if (savedBest) {
-            gameState.bestScore = parseInt(savedBest, 10);
-        } else {
-            gameState.bestScore = 0; // Устанавливаем 0 если рекорда нет
-        }
+        gameState.bestScore = savedBest ? parseInt(savedBest, 10) : 0;
         updateBestScore();
     }
 
     function saveBestScore() {
         const modeKey = `${gameState.gameMode}_best`;
         localStorage.setItem(modeKey, gameState.bestScore.toString());
-
-        // Обновляем заголовок если находимся на экране выбора режима
         if (!gameState.isGameActive) {
             updateHeaderForModeSelection();
         }
     }
 
     function saveGameProgress() {
-        // Не сохраняем игру если:
-        // 1. Игра окончена или выиграна
-        // 2. Нет плиток на поле
         if (gameState.gameOver || gameState.won || gameState.grid.length === 0) {
             return;
         }
-
         const gameData = {
             grid: gameState.grid,
             score: gameState.score,
             gameMode: gameState.gameMode,
             gameOver: gameState.gameOver,
-            won: gameState.won
+            won: gameState.won,
+            undoUsed: gameState.undoUsed
         };
         localStorage.setItem('speciesMerge_savedGame', JSON.stringify(gameData));
     }
@@ -1280,10 +1214,10 @@
                 gameState.gameMode = savedData.gameMode;
                 gameState.gameOver = savedData.gameOver;
                 gameState.won = savedData.won;
-
+                gameState.undoUsed = savedData.undoUsed || false;
                 return true;
             } catch (e) {
-                console.log('Ошибка при загрузке сохраненной игры:', e);
+                console.log('Error loading saved game:', e);
                 return false;
             }
         }
@@ -1292,7 +1226,6 @@
 
     function clearSavedGame() {
         localStorage.removeItem('speciesMerge_savedGame');
-        // Скрываем кнопку продолжения игры
         document.getElementById('continueBtn').style.display = 'none';
     }
 
@@ -1300,7 +1233,6 @@
         const savedLanguage = localStorage.getItem('speciesMergeLanguage');
         if (savedLanguage && translations[savedLanguage]) {
             gameState.currentLanguage = savedLanguage;
-            // Update language buttons active state
             document.querySelectorAll('.lang-btn').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.lang === gameState.currentLanguage);
             });
@@ -1316,16 +1248,13 @@
                 element.textContent = translations[lang][key];
             }
         });
-
-        // Update rules content based on game mode
+        
+        updateUndoButtonText();
+        
         updateRulesContent();
-
-        // Update organism names if game is running
         if (gameState.grid.length > 0) {
             renderGrid();
         }
-
-        // Обновляем заголовок в зависимости от состояния
         if (gameState.isGameActive) {
             updateHeaderForGame();
         } else {
@@ -1340,13 +1269,12 @@
         const instruction4 = document.getElementById('instruction4');
         const winMessage = document.getElementById('gameMessageText');
         const lang = gameState.currentLanguage;
-
-        // Обновляем все инструкции
+        
         if (translations[lang]) {
             instruction1.textContent = translations[lang]['instruction1'];
             instruction2.textContent = translations[lang]['instruction2'];
             instruction4.textContent = translations[lang]['instruction4'];
-
+            
             if (gameState.gameMode === '6x6') {
                 instruction3.textContent = translations[lang]['instruction3_6x6'];
                 winMessage.textContent = translations[lang]['winMessage6x6'];
@@ -1355,20 +1283,19 @@
                 winMessage.textContent = translations[lang]['winMessage'];
             }
         }
-
         updateEvolutionChainDisplay();
     }
 
     function updateEvolutionChainDisplay() {
         const evolutionChain = document.getElementById('evolutionChain');
         evolutionChain.innerHTML = '';
-
-        const values = gameState.gameMode === '6x6' ?
-            [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192] :
+        
+        const values = gameState.gameMode === '6x6' ? 
+            [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192] : 
             [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048];
-
+            
         evolutionChain.className = `evolution-chain ${gameState.gameMode === '6x6' ? 'evolution-chain-6x6' : ''}`;
-
+        
         values.forEach(value => {
             const organism = organisms[gameState.currentLanguage][value];
             const evolutionItem = document.createElement('div');
@@ -1382,8 +1309,79 @@
         });
     }
 
+    function updateUndoButtonState() {
+        const undoBtn = document.getElementById('undoBtn');
+        
+        if (gameState.undoUsed) {
+            undoBtn.disabled = false;
+            undoBtn.classList.add('undo-ad');
+        } else {
+            undoBtn.disabled = false;
+            undoBtn.classList.remove('undo-ad');
+        }
+        
+        updateUndoButtonText();
+    }
+
+    function updateUndoButtonText() {
+        const undoBtn = document.getElementById('undoBtn');
+        const lang = gameState.currentLanguage;
+        
+        if (gameState.undoUsed) {
+            undoBtn.textContent = translations[lang]['undoAd'];
+        } else {
+            undoBtn.textContent = translations[lang]['undoMove'];
+        }
+    }
+
+    function showAdMessage(text, isError = false) {
+        const adMessage = document.getElementById('adMessage');
+        adMessage.textContent = text;
+        adMessage.style.display = 'block';
+        adMessage.style.background = isError ? 'rgba(255, 100, 100, 0.3)' : 'rgba(255, 255, 200, 0.3)';
+        
+        setTimeout(() => {
+            adMessage.style.display = 'none';
+        }, 3000);
+    }
+
+    function performUndo() {
+        const previousState = gameState.moveHistory.pop();
+        if (previousState) {
+            gameState.grid = previousState.grid;
+            gameState.score = previousState.score;
+            
+            updateScore();
+            renderGrid();
+            saveGameProgress();
+        }
+    }
+
+    function handleUndoClick() {
+        if (gameState.gameOver || gameState.won) return;
+        
+        if (gameState.moveHistory.length === 0) {
+            showAdMessage(translations[gameState.currentLanguage]['noMoves'], true);
+            return;
+        }
+        
+        if (!gameState.undoUsed) {
+            performUndo();
+            gameState.undoUsed = true;
+            updateUndoButtonState();
+            saveGameProgress();
+            showAdMessage(translations[gameState.currentLanguage]['freeUndoUsed']);
+        } else {
+            if (pendingUndo) {
+                showAdMessage(translations[gameState.currentLanguage]['adNotReady'], true);
+                return;
+            }
+            pendingUndo = true;
+            showVKRewardedAd();
+        }
+    }
+
     function setupEventListeners() {
-        // Language switcher
         document.querySelectorAll('.lang-btn').forEach(btn => {
             btn.addEventListener('click', function() {
                 document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
@@ -1392,131 +1390,104 @@
                 localStorage.setItem('speciesMergeLanguage', gameState.currentLanguage);
                 updateLanguage();
             });
-
-            // Добавляем обработчик touch для мобильных
             btn.addEventListener('touchstart', function(e) {
                 e.preventDefault();
                 this.click();
             }, { passive: false });
         });
 
-        // Mode selection
         document.querySelectorAll('.mode-card').forEach(card => {
             card.addEventListener('click', function() {
                 gameState.gameMode = this.getAttribute('data-mode');
                 startGame();
             });
-
-            // Добавляем обработчик touch для мобильных
             card.addEventListener('touchstart', function(e) {
                 e.preventDefault();
                 this.click();
             }, { passive: false });
         });
 
-        // Continue game button
         const continueBtn = document.getElementById('continueBtn');
         continueBtn.addEventListener('click', () => {
             if (continueGame()) {
-                // Скрываем кнопку после успешного начала игры
                 continueBtn.style.display = 'none';
             }
         });
-
-        // Добавляем обработчик touch для мобильных
         continueBtn.addEventListener('touchstart', function(e) {
             e.preventDefault();
             this.click();
         }, { passive: false });
 
-        // New game buttons
         const newGameBtn = document.getElementById('newGameBtn');
         newGameBtn.addEventListener('click', () => {
             showModeSelection();
         });
-
-        // Добавляем обработчик touch для мобильных
         newGameBtn.addEventListener('touchstart', function(e) {
             e.preventDefault();
             this.click();
         }, { passive: false });
 
-        // Play again button - ФИКС ДЛЯ МОБИЛЬНЫХ
+        const undoBtn = document.getElementById('undoBtn');
+        undoBtn.addEventListener('click', () => {
+            handleUndoClick();
+        });
+        undoBtn.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            this.click();
+        }, { passive: false });
+
         const playAgainBtn = document.getElementById('playAgainBtn');
-
-        // Удаляем старый обработчик
-        playAgainBtn.removeEventListener('click', handlePlayAgain);
-        playAgainBtn.removeEventListener('touchstart', handlePlayAgainTouch);
-
-        // Создаем новые обработчики
         function handlePlayAgain() {
             console.log('Play Again clicked');
-            // Скрываем сообщение о победе/поражении
             hideGameMessage();
-            // Показываем экран выбора режима
             showModeSelection();
         }
-
         function handlePlayAgainTouch(e) {
             console.log('Play Again touched');
             e.preventDefault();
             e.stopPropagation();
             handlePlayAgain();
         }
-
-        // Добавляем оба обработчика
         playAgainBtn.addEventListener('click', handlePlayAgain);
         playAgainBtn.addEventListener('touchstart', handlePlayAgainTouch, { passive: false });
 
-        // Rules button
         const rulesBtn = document.querySelector('.rules-btn');
         rulesBtn.addEventListener('click', () => {
             showRules();
         });
-
-        // Добавляем обработчик touch для мобильных
         rulesBtn.addEventListener('touchstart', function(e) {
             e.preventDefault();
             this.click();
         }, { passive: false });
 
-        // Close rules button
         const closeRulesBtn = document.getElementById('closeRules');
         closeRulesBtn.addEventListener('click', () => {
             hideRules();
         });
-
-        // Добавляем обработчик touch для мобильных
         closeRulesBtn.addEventListener('touchstart', function(e) {
             e.preventDefault();
             this.click();
         }, { passive: false });
 
-        // Close rules when clicking outside
         document.getElementById('rulesModal').addEventListener('click', (e) => {
             if (e.target === document.getElementById('rulesModal')) {
                 hideRules();
             }
         });
 
-        // Save game when page is about to unload
         window.addEventListener('beforeunload', () => {
             saveGameProgress();
         });
 
-        // Keyboard controls
         document.addEventListener('keydown', handleKeyPress);
 
-        // Touch controls for mobile - исправляем для игрового поля
         let touchStartX, touchStartY;
         const gameContainer = document.getElementById('game-container');
 
         gameContainer.addEventListener('touchstart', function(e) {
-            // Проверяем, не нажали ли мы на кнопку "Играть снова"
             if (e.target.closest('.play-again-btn')) {
-                return; // Позволяем кнопке "Играть снова" обработать событие
+                return;
             }
-
             touchStartX = e.touches[0].clientX;
             touchStartY = e.touches[0].clientY;
             e.preventDefault();
@@ -1527,11 +1498,9 @@
         }, { passive: false });
 
         gameContainer.addEventListener('touchend', function(e) {
-            // Проверяем, не нажали ли мы на кнопку "Играть снова"
             if (e.target.closest('.play-again-btn')) {
-                return; // Позволяем кнопке "Играть снова" обработать событие
+                return;
             }
-
             if (!touchStartX || !touchStartY) return;
 
             const touchEndX = e.changedTouches[0].clientX;
@@ -1540,19 +1509,16 @@
             const dx = touchEndX - touchStartX;
             const dy = touchEndY - touchStartY;
 
-            // Minimum swipe distance
             const minSwipeDistance = 30;
             if (Math.abs(dx) < minSwipeDistance && Math.abs(dy) < minSwipeDistance) return;
 
             if (Math.abs(dx) > Math.abs(dy)) {
-                // Horizontal swipe
                 if (dx > 0) {
                     move('right');
                 } else {
                     move('left');
                 }
             } else {
-                // Vertical swipe
                 if (dy > 0) {
                     move('down');
                 } else {
@@ -1573,62 +1539,59 @@
             updateScore();
             hideGameMessage();
             updateRulesContent();
-
-            // Initialize grid based on saved game mode
+            
             const gridSize = gameState.gameMode === '6x6' ? 6 : 4;
             initializeGrid(gridSize);
-
+            
             renderGrid();
+            updateUndoButtonState();
+            
             return true;
         }
         return false;
     }
 
     function startGame() {
-        // Clear any saved game when starting new game
         clearSavedGame();
-
         showGameScreen();
-
-        // Reset game state
+        
         gameState.score = 0;
         gameState.gameOver = false;
         gameState.won = false;
         gameState.previousGrid = [];
-        gameState.grid = []; // Reset grid
-
-        // Update best score display
+        gameState.moveHistory = [];
+        gameState.undoUsed = false;
+        pendingUndo = false;
+        adInProgress = false;
+        updateUndoButtonState();
+        gameState.grid = [];
+        
         loadBestScore();
-
-        // Initialize grid based on game mode
+        
         const gridSize = gameState.gameMode === '6x6' ? 6 : 4;
         initializeGrid(gridSize);
-
-        // Update UI
+        
         updateScore();
         hideGameMessage();
-
-        // Update rules content for current mode
         updateRulesContent();
-
-        // Add initial tiles
+        
         addRandomTile();
         addRandomTile();
-
-        // Render the grid
+        
         renderGrid();
+        
+        preloadVKRewardedAd();
     }
 
     function initializeGrid(size) {
-        // Only initialize empty grid if we're not loading a saved game
         if (gameState.grid.length === 0 || gameState.grid.length !== size) {
             gameState.grid = Array(size).fill().map(() => Array(size).fill(0));
         }
-
+        
         const gridElement = document.getElementById('grid');
         gridElement.innerHTML = '';
         gridElement.className = `grid ${gameState.gameMode === '6x6' ? 'grid-6x6' : ''}`;
-
+        
         for (let i = 0; i < size * size; i++) {
             const cell = document.createElement('div');
             cell.className = 'grid-cell';
@@ -1639,7 +1602,7 @@
     function addRandomTile() {
         const emptyCells = [];
         const size = gameState.gameMode === '6x6' ? 6 : 4;
-
+        
         for (let i = 0; i < size; i++) {
             for (let j = 0; j < size; j++) {
                 if (gameState.grid[i][j] === 0) {
@@ -1647,13 +1610,11 @@
                 }
             }
         }
-
+        
         if (emptyCells.length > 0) {
             const randomCell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
-            // 90% chance for 2, 10% chance for 4
             gameState.grid[randomCell.x][randomCell.y] = Math.random() < 0.9 ? 2 : 4;
-
-            // Save progress after adding new tile
+            
             saveGameProgress();
         }
     }
@@ -1662,22 +1623,17 @@
         const size = gameState.gameMode === '6x6' ? 6 : 4;
         const gridElement = document.getElementById('grid');
         const tiles = document.querySelectorAll('.tile');
-
-        // Remove existing tiles
+        
         tiles.forEach(tile => tile.remove());
-
-        // Add tiles to grid
+        
         for (let i = 0; i < size; i++) {
             for (let j = 0; j < size; j++) {
                 const value = gameState.grid[i][j];
                 if (value !== 0) {
                     const tile = document.createElement('div');
-
-                    // Check if this tile is new (was 0 in previous grid)
+                    
                     const wasEmpty = gameState.previousGrid[i] && gameState.previousGrid[i][j] === 0;
-
-                    // Check if this tile is result of merge
-                    const wasMerged = gameState.previousGrid[i] && gameState.previousGrid[i][j] !== 0 &&
+                    const wasMerged = gameState.previousGrid[i] && gameState.previousGrid[i][j] !== 0 && 
                                     gameState.previousGrid[i][j] !== value;
 
                     if (wasMerged) {
@@ -1696,13 +1652,12 @@
                             <div class="organism-name">${organism.name}</div>
                         </div>
                     `;
-
+                    
                     tile.style.left = `${(j / size) * 100}%`;
                     tile.style.top = `${(i / size) * 100}%`;
-
+                    
                     gridElement.appendChild(tile);
 
-                    // Remove merge animation class after animation completes
                     if (wasMerged) {
                         setTimeout(() => {
                             tile.classList.remove('tile-merge');
@@ -1715,7 +1670,7 @@
 
     function handleKeyPress(e) {
         if (gameState.gameOver || gameState.won) return;
-
+        
         switch(e.key) {
             case 'ArrowUp':
                 move('up');
@@ -1732,16 +1687,27 @@
             default:
                 return;
         }
-
+        
         e.preventDefault();
+    }
+
+    function saveMoveToHistory() {
+        gameState.moveHistory.push({
+            grid: JSON.parse(JSON.stringify(gameState.grid)),
+            score: gameState.score
+        });
+        if (gameState.moveHistory.length > 10) {
+            gameState.moveHistory.shift();
+        }
     }
 
     function move(direction) {
         if (gameState.gameOver || gameState.won) return;
-
-        // Save current grid state for animations
+        
+        saveMoveToHistory();
+        
         gameState.previousGrid = JSON.parse(JSON.stringify(gameState.grid));
-
+        
         let moved = false;
         const size = gameState.gameMode === '6x6' ? 6 : 4;
 
@@ -1765,20 +1731,16 @@
             renderGrid();
             updateScore();
 
-            // Save progress after move
             saveGameProgress();
 
-            // Check win condition
             const winValue = gameState.gameMode === '6x6' ? 8192 : 2048;
             if (checkWin(winValue) && !gameState.won) {
                 gameState.won = true;
                 showGameMessage(true);
-                // Clear saved game when player wins
                 clearSavedGame();
             } else if (isGameOver()) {
                 gameState.gameOver = true;
                 showGameMessage(false);
-                // Clear saved game when game over
                 clearSavedGame();
             }
         }
@@ -1788,10 +1750,8 @@
         let moved = false;
 
         for (let i = 0; i < size; i++) {
-            // Remove zeros
             const row = gameState.grid[i].filter(val => val !== 0);
 
-            // Merge identical tiles
             for (let j = 0; j < row.length - 1; j++) {
                 if (row[j] === row[j + 1]) {
                     row[j] *= 2;
@@ -1801,12 +1761,10 @@
                 }
             }
 
-            // Fill remaining cells with zeros
             while (row.length < size) {
                 row.push(0);
             }
 
-            // Check if row changed
             if (JSON.stringify(gameState.grid[i]) !== JSON.stringify(row)) {
                 moved = true;
             }
@@ -1821,10 +1779,8 @@
         let moved = false;
 
         for (let i = 0; i < size; i++) {
-            // Remove zeros
             const row = gameState.grid[i].filter(val => val !== 0);
 
-            // Merge identical tiles from right to left
             for (let j = row.length - 1; j > 0; j--) {
                 if (row[j] === row[j - 1]) {
                     row[j] *= 2;
@@ -1834,12 +1790,10 @@
                 }
             }
 
-            // Fill remaining cells with zeros from left
             while (row.length < size) {
                 row.unshift(0);
             }
 
-            // Check if row changed
             if (JSON.stringify(gameState.grid[i]) !== JSON.stringify(row)) {
                 moved = true;
             }
@@ -1854,16 +1808,13 @@
         let moved = false;
 
         for (let j = 0; j < size; j++) {
-            // Collect column
             let column = [];
             for (let i = 0; i < size; i++) {
                 column.push(gameState.grid[i][j]);
             }
 
-            // Remove zeros
             const filteredColumn = column.filter(val => val !== 0);
 
-            // Merge identical tiles
             for (let i = 0; i < filteredColumn.length - 1; i++) {
                 if (filteredColumn[i] === filteredColumn[i + 1]) {
                     filteredColumn[i] *= 2;
@@ -1873,12 +1824,10 @@
                 }
             }
 
-            // Fill remaining cells with zeros
             while (filteredColumn.length < size) {
                 filteredColumn.push(0);
             }
 
-            // Update column
             for (let i = 0; i < size; i++) {
                 if (gameState.grid[i][j] !== filteredColumn[i]) {
                     moved = true;
@@ -1894,16 +1843,13 @@
         let moved = false;
 
         for (let j = 0; j < size; j++) {
-            // Collect column
             let column = [];
             for (let i = 0; i < size; i++) {
                 column.push(gameState.grid[i][j]);
             }
 
-            // Remove zeros
             const filteredColumn = column.filter(val => val !== 0);
 
-            // Merge identical tiles from bottom to top
             for (let i = filteredColumn.length - 1; i > 0; i--) {
                 if (filteredColumn[i] === filteredColumn[i - 1]) {
                     filteredColumn[i] *= 2;
@@ -1913,12 +1859,10 @@
                 }
             }
 
-            // Fill remaining cells with zeros from top
             while (filteredColumn.length < size) {
                 filteredColumn.unshift(0);
             }
 
-            // Update column
             for (let i = 0; i < size; i++) {
                 if (gameState.grid[i][j] !== filteredColumn[i]) {
                     moved = true;
@@ -1944,8 +1888,7 @@
 
     function isGameOver() {
         const size = gameState.gameMode === '6x6' ? 6 : 4;
-
-        // Check for empty cells
+        
         for (let i = 0; i < size; i++) {
             for (let j = 0; j < size; j++) {
                 if (gameState.grid[i][j] === 0) {
@@ -1953,31 +1896,28 @@
                 }
             }
         }
-
-        // Check for possible merges
+        
         for (let i = 0; i < size; i++) {
             for (let j = 0; j < size; j++) {
                 const current = gameState.grid[i][j];
-
-                // Check right neighbor
+                
                 if (j < size - 1 && gameState.grid[i][j+1] === current) {
                     return false;
                 }
-
-                // Check bottom neighbor
+                
                 if (i < size - 1 && gameState.grid[i+1][j] === current) {
                     return false;
                 }
             }
         }
-
+        
         return true;
     }
 
     function updateScore() {
         const scoreValue = document.getElementById('scoreValue');
         scoreValue.textContent = gameState.score;
-
+        
         if (gameState.score > gameState.bestScore) {
             gameState.bestScore = gameState.score;
             updateBestScore();
@@ -1993,16 +1933,16 @@
     function showGameMessage(isWin) {
         const messageElement = document.querySelector('.game-message');
         const messageText = document.getElementById('gameMessageText');
-
+        
         if (isWin) {
             const lang = gameState.currentLanguage;
-            messageText.textContent = gameState.gameMode === '6x6' ?
-                translations[lang]['winMessage6x6'] :
+            messageText.textContent = gameState.gameMode === '6x6' ? 
+                translations[lang]['winMessage6x6'] : 
                 translations[lang]['winMessage'];
         } else {
             messageText.textContent = translations[gameState.currentLanguage]['gameOverMessage'];
         }
-
+        
         messageElement.style.display = 'flex';
     }
 
